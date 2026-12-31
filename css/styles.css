@@ -22,7 +22,7 @@
   --face-lo: #072a1b;
   --accent: var(--gold);
 
-  --chip: min(62vh, 37vw);
+  --chip: min(58vh, 36vw);
   --f-display: 'Cinzel', 'Trajan Pro', 'Times New Roman', serif;
   --f-num: 'Playfair Display', Georgia, 'Times New Roman', serif;
   --f-ui: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -160,18 +160,18 @@ body::before {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 2rem;
+  gap: 2.4vmin;
 }
-.brand { display: flex; align-items: center; gap: 1.6vmin; min-width: 0; }
+.brand { display: flex; align-items: center; gap: 1.8vmin; min-width: 0; }
 .suits {
   flex-shrink: 0;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  font-size: 2.2vmin;
+  font-size: 2.8vmin;
   line-height: 1;
   gap: .2em .35em;
   color: var(--cream);
-  padding: .6em;
+  padding: .55em;
   border: 1px solid var(--line);
   border-radius: 50%;
 }
@@ -179,8 +179,9 @@ h1 {
   margin: 0;
   font-family: var(--f-display);
   font-weight: 700;
-  font-size: clamp(1rem, 2.7vmin, 2.25rem);
-  letter-spacing: .09em;
+  font-size: clamp(1.3rem, min(4.2vmin, 2.65vw), 3.6rem);
+  line-height: 1.1;
+  letter-spacing: .07em;
   text-transform: uppercase;
   background: linear-gradient(180deg, var(--gold-hi), var(--gold) 55%, var(--gold-lo));
   -webkit-background-clip: text;
@@ -192,10 +193,10 @@ h1 {
 .clock {
   font-family: var(--f-num);
   font-weight: 700;
-  font-size: clamp(1.8rem, 5.6vmin, 4.2rem);
-  line-height: 1.05;
+  font-size: clamp(2.4rem, 7.6vmin, 6rem);
+  line-height: 1;
   font-variant-numeric: tabular-nums lining-nums;
-  padding: .12em .55em;
+  padding: .12em .48em;
   border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--glass);
@@ -443,16 +444,16 @@ kbd {
 .controls {
   display: flex;
   align-items: center;
-  gap: .8vmin;
+  gap: 1.1vmin;
   transition: opacity .5s ease;
 }
 .controls button {
-  font: 600 clamp(.75rem, 1.7vmin, 1.05rem) var(--f-ui);
+  font: 600 clamp(1rem, 2.7vmin, 1.9rem) var(--f-ui);
   color: var(--cream);
-  background: rgba(0,0,0,.35);
+  background: rgba(0,0,0,.38);
   border: 1px solid var(--line);
   border-radius: 999px;
-  padding: .45em .95em;
+  padding: .5em 1.1em;
   cursor: pointer;
   transition: background .2s, border-color .2s, transform .1s;
 }
@@ -462,9 +463,9 @@ kbd {
   color: #1b1405;
   background: linear-gradient(180deg, var(--gold-hi), var(--gold));
   border-color: var(--gold-hi);
-  min-width: 9em;
+  min-width: 8.5em;
 }
-.controls .sep { width: 1px; height: 1.4em; background: var(--line); margin: 0 .6vmin; }
+.controls .sep { width: 1px; height: 2.2em; background: var(--line); margin: 0 .7vmin; }
 .controls button.off { opacity: .5; text-decoration: line-through; }
 
 /* En pantalla completa, los controles se ocultan si el ratón no se mueve */
