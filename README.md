@@ -6,13 +6,13 @@ Página web 100% estática (HTML + CSS + JavaScript, sin dependencias) pensada p
 ## Funcionalidades
 
 - **Temporizador** del nivel o descanso en curso dentro de una ficha de póker, con anillo de progreso.
-- **Ciegas SB / BB**, siguiente nivel, fase, estado del registro, recompras, tiempo hasta el próximo descanso y tiempo de juego.
+- **Ciegas SB / BB**, estado de recompras, tiempo de juego y tiempo hasta el próximo descanso.
 - **Fin de nivel**: suena una campana (Web Audio, sin ficheros), el reloj se queda en `00:00` contando la prórroga
   y **espera a que acabe la mano**: se avanza pulsando **Espacio**.
 - **Pausa** para imprevistos con **P** (o Enter).
 - Aviso suave en el **último minuto**, anuncio por voz opcional (**V**).
 - Estado guardado en `localStorage`: si se recarga la página, el reloj sigue donde estaba.
-- Cuenta atrás para 2027 en la cabecera y **fuegos artificiales** a medianoche (o con **C** para el campeón).
+- **Fuegos artificiales** a medianoche (o con **C** para el campeón).
 - Evita que la pantalla se apague (Wake Lock API) y oculta controles y cursor en pantalla completa.
 
 ## Controles
@@ -28,7 +28,7 @@ Página web 100% estática (HTML + CSS + JavaScript, sin dependencias) pensada p
 | `→` / `←` | Saltar al paso siguiente / anterior |
 | `R` | Reiniciar el nivel actual |
 | `Shift + R` | Reiniciar el torneo completo |
-| `T` / `H` | Estructura completa / ayuda |
+| `H` | Ayuda |
 | `C` | Fuegos artificiales |
 
 > El navegador sólo permite reproducir audio tras una interacción: el primer `Espacio` para empezar ya lo desbloquea.

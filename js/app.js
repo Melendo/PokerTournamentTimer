@@ -14,20 +14,17 @@
   const $ = function (id) { return document.getElementById(id); };
   const el = {
     body: document.body,
-    clock: $('clock'), ny: $('ny'),
-    phaseName: $('phaseName'), phaseDesc: $('phaseDesc'),
-    statusText: $('statusText'),
+    clock: $('clock'),
     rebuyCard: $('rebuyCard'), rebuyText: $('rebuyText'), rebuyDesc: $('rebuyDesc'),
     nextBreak: $('nextBreak'), elapsed: $('elapsed'),
     levelLabel: $('levelLabel'), timer: $('timer'), timerSub: $('timerSub'),
     progress: $('progress'),
     blindsCard: document.querySelector('.blinds-card'),
     blindsLabel: $('blindsLabel'), sb: $('sb'), bb: $('bb'),
-    nextLabel: $('nextLabel'), nextText: $('nextText'), nextAfter: $('nextAfter'),
-    banner: $('banner'), timeline: $('timeline'),
+    banner: $('banner'),
     mainBtn: $('mainBtn'), pauseBtn: $('pauseBtn'), muteBtn: $('muteBtn'),
     toast: $('toast'),
-    tableModal: $('tableModal'), tableBody: $('tableBody'), helpModal: $('helpModal'),
+    helpModal: $('helpModal'),
   };
 
   /* ------------------------------------------------------------------ */
@@ -251,7 +248,6 @@
     if (!window.confirm('¿Reiniciar el torneo completo desde el Nivel 1?')) return;
     state = freshState();
     save();
-    buildTimeline();
     render();
     toast('Torneo reiniciado');
   }
@@ -276,7 +272,37 @@
   function blinds(s) { return T.formatChips(s.sb) + ' / ' + T.formatChips(s.bb); }
   function label(s) { return s.type === 'break' ? s.title : s.title + ' · ' + blinds(s); }
 
-  let lastIndex = -1;
+  function fitBlinds() {
+    const rows = [el.sb, el.bb];
+    let bbPx = Infinity;
+    for (let i = rows.length - 1; i >= 0; i--) {
+      const val = rows[i];
+      const row = val.parentElement;
+      const tag = row.querySelector('.blind-tag');
+      val.style.fontSize = '';
+      const rowStyle = getComputedStyle(row);
+      const gap = parseFloat(rowStyle.columnGap || rowStyle.gap) || 12;
+      const avail = row.clientWidth - tag.offsetWidth - gap - 4;
+      if (avail <= 0) continue;
+      let px = parseFloat(getComputedStyle(val).fontSize);
+      if (i === 0 && px > bbPx * 0.88) {
+        px = bbPx * 0.88;
+        val.style.fontSize = px + 'px';
+      }
+      if (val.scrollWidth > avail) {
+        px = Math.max(18, px * (avail / val.scrollWidth) * 0.96);
+        val.style.fontSize = px + 'px';
+        // Segunda pasada por si el ajuste de fuente (kerning/ancho) aún excede
+        if (val.scrollWidth > avail) {
+          px = Math.max(16, px * (avail / val.scrollWidth) * 0.96);
+          val.style.fontSize = px + 'px';
+        }
+      }
+      if (i === 1) bbPx = px;
+    }
+  }
+
+  let lastBlindsText = '';
 
   function render() {
     const now = Date.now();
@@ -308,39 +334,17 @@
     // Ciegas
     const nl = s.type === 'level' ? s : T.nextLevel(STEPS, s.index);
     setText(el.blindsLabel, s.type === 'level' ? 'Ciegas' : 'Ciegas al reanudar');
-    setText(el.sb, nl ? T.formatChips(nl.sb) : '—');
-    setText(el.bb, nl ? T.formatChips(nl.bb) : '—');
-
-    // Siguiente
-    const nextStep = STEPS[s.index + 1];
-    if (!nextStep) {
-      setText(el.nextLabel, 'Siguiente');
-      setText(el.nextText, '—');
-      setText(el.nextAfter, '');
-    } else if (nextStep.type === 'break') {
-      setText(el.nextLabel, 'Después');
-      setText(el.nextText, nextStep.title + ' · ' + nextStep.durationMs / 60000 + ' min');
-      const after = T.nextLevel(STEPS, nextStep.index);
-      setText(el.nextAfter, nextStep.variant === 'colorup' ? 'Fin de recompras · Fase II: ' + (after ? blinds(after) : '') : 'Refills · luego ' + (after ? after.title + ' · ' + blinds(after) : ''));
-    } else if (s.type === 'break') {
-      setText(el.nextLabel, 'Al reanudar');
-      setText(el.nextText, nextStep.title + ' · ' + blinds(nextStep));
-      setText(el.nextAfter, nextStep.status);
-    } else {
-      setText(el.nextLabel, 'Siguiente nivel');
-      setText(el.nextText, nextStep.title + ' · ' + blinds(nextStep));
-      setText(el.nextAfter, nextStep.status !== s.status ? nextStep.status : '');
+    const sbText = nl ? T.formatChips(nl.sb) : '—';
+    const bbText = nl ? T.formatChips(nl.bb) : '—';
+    setText(el.sb, sbText);
+    setText(el.bb, bbText);
+    const blindsKey = sbText + '/' + bbText;
+    if (blindsKey !== lastBlindsText) {
+      lastBlindsText = blindsKey;
+      fitBlinds();
     }
 
-    // Panel izquierdo
-    if (s.phase === 1) {
-      setText(el.phaseName, 'Fase I');
-      setText(el.phaseDesc, 'Acumulación y recompras');
-    } else {
-      setText(el.phaseName, 'Fase II');
-      setText(el.phaseDesc, 'Freezeout · Eliminación directa');
-    }
-    setText(el.statusText, s.status);
+    // Panel izquierdo: Recompras, Tiempo de juego, Próximo descanso
     el.rebuyCard.classList.toggle('closed', !s.rebuys);
     if (s.rebuys) {
       setText(el.rebuyText, s.level >= 7 || (s.type === 'break' && s.afterLevel >= 6) ? 'Últimas recompras' : 'Abiertas');
@@ -356,6 +360,7 @@
     setText(el.elapsed, Math.floor(total / 3600) + ':' + String(Math.floor(total / 60) % 60).padStart(2, '0') + ':' + String(total % 60).padStart(2, '0'));
 
     // Banner
+    const nextStep = STEPS[s.index + 1];
     let banner = '';
     if (state.status === 'idle') {
       banner = 'Pulsa <kbd>Espacio</kbd> para comenzar el torneo';
@@ -377,8 +382,7 @@
     setText(el.muteBtn, prefs.muted ? '🔕' : '🔔');
     el.muteBtn.classList.toggle('off', prefs.muted);
 
-    // Timeline y título
-    if (lastIndex !== state.index) { updateTimeline(); lastIndex = state.index; }
+    // Título de la pestaña
     const title = (state.status === 'ended' ? '⏰ ' : state.status === 'paused' ? '⏸ ' : '') + clockText + ' · ' + label(s);
     if (document.title !== title) document.title = title;
   }
@@ -389,55 +393,19 @@
     el.blindsCard.classList.add('flash');
   }
 
-  /* Timeline inferior: ventana de pasos alrededor del actual */
-  function buildTimeline() { lastIndex = -1; }
-  function updateTimeline() {
-    const from = Math.max(0, state.index - 3);
-    const to = Math.min(STEPS.length, from + 12);
-    const frag = document.createDocumentFragment();
-    for (let i = from; i < to; i++) {
-      const s = STEPS[i];
-      const li = document.createElement('li');
-      li.textContent = s.type === 'break' ? (s.variant === 'colorup' ? '◆ Color Up' : '☕ ' + s.durationMs / 60000 + '′') : 'N' + s.level + ' · ' + blinds(s);
-      if (s.type === 'break') li.classList.add(s.variant === 'colorup' ? 'colorup' : 'break');
-      if (i < state.index) li.classList.add('done');
-      if (i === state.index) li.classList.add('current');
-      frag.appendChild(li);
-    }
-    el.timeline.replaceChildren(frag);
-    if (!el.tableModal.hidden) buildTable();
-  }
-
-  function buildTable() {
-    const rows = STEPS.map(function (s, i) {
-      const cls = [s.type === 'break' ? (s.variant === 'colorup' ? 'colorup' : 'break') : '', i === state.index ? 'current' : '', i < state.index ? 'done' : ''].join(' ');
-      const name = s.type === 'break' ? (s.variant === 'colorup' ? '◆ Color Up' : '☕ Descanso') : s.title;
-      return '<tr class="' + cls + '"><td>' + name + '</td><td>' + (s.type === 'level' ? blinds(s) : '—') +
-        '</td><td>' + s.durationMs / 60000 + ' min</td><td>' + s.status + '</td></tr>';
-    });
-    el.tableBody.innerHTML = rows.join('');
-    const cur = el.tableBody.querySelector('tr.current');
-    if (cur) cur.scrollIntoView({ block: 'center' });
-  }
-
   /* ------------------------------------------------------------------ */
-  /* Reloj real y cuenta atrás de Año Nuevo                              */
+  /* Reloj real y celebración de Año Nuevo                               */
   /* ------------------------------------------------------------------ */
   let newYearFired = false;
   function renderClock(now) {
     const d = new Date(now);
     setText(el.clock, String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'));
     const diff = NEW_YEAR - now;
-    if (diff > 0) {
-      setHTML(el.ny, diff <= 24 * 3600 * 1000 ? 'Faltan <b>' + T.formatClock(diff) + '</b> para ' + CFG.year : '');
-    } else {
-      setHTML(el.ny, '✦ ¡Feliz ' + CFG.year + '! ✦');
-      if (!newYearFired && diff > -15 * 60 * 1000) {
-        newYearFired = true;
-        Fireworks.start(45);
-        toast('🥂 ¡Feliz ' + CFG.year + '!');
-        Sound.play([[523.25, 0, 2, .25], [659.25, .2, 2, .25], [783.99, .4, 2, .25], [1046.5, .6, 3, .3]]);
-      }
+    if (diff <= 0 && !newYearFired && diff > -15 * 60 * 1000) {
+      newYearFired = true;
+      Fireworks.start(45);
+      toast('🥂 ¡Feliz ' + CFG.year + '!');
+      Sound.play([[523.25, 0, 2, .25], [659.25, .2, 2, .25], [783.99, .4, 2, .25], [1046.5, .6, 3, .3]]);
     }
   }
 
@@ -523,6 +491,7 @@
   }
   function onFsChange() {
     el.body.classList.toggle('fs', !!(document.fullscreenElement || document.webkitFullscreenElement));
+    requestAnimationFrame(fitBlinds);
   }
   document.addEventListener('fullscreenchange', onFsChange);
   document.addEventListener('webkitfullscreenchange', onFsChange);
@@ -553,8 +522,8 @@
     closeModals();
     if (open) { modal.hidden = false; if (onOpen) onOpen(); }
   }
-  function closeModals() { el.tableModal.hidden = true; el.helpModal.hidden = true; }
-  function anyModalOpen() { return !el.tableModal.hidden || !el.helpModal.hidden; }
+  function closeModals() { el.helpModal.hidden = true; }
+  function anyModalOpen() { return !el.helpModal.hidden; }
   document.querySelectorAll('.modal').forEach(function (m) {
     m.addEventListener('click', function (e) {
       if (e.target === m || e.target.hasAttribute('data-close')) closeModals();
@@ -584,7 +553,6 @@
     next: function () { skip(1); },
     plus: function () { adjust(60000); },
     minus: function () { adjust(-60000); },
-    table: function () { toggleModal(el.tableModal, buildTable); },
     help: function () { toggleModal(el.helpModal); },
     mute: toggleMute,
     fullscreen: toggleFullscreen,
@@ -603,7 +571,7 @@
     Sound.get();
     const k = e.key;
     if (k === 'Escape') { closeModals(); return; }
-    if (anyModalOpen() && k !== 't' && k !== 'T' && k !== 'h' && k !== 'H' && k !== '?') return;
+    if (anyModalOpen() && k !== 'h' && k !== 'H' && k !== '?') return;
 
     let handled = true;
     switch (k) {
@@ -619,7 +587,6 @@
       case '-': case '_': case 'ArrowDown': adjust(-60000); break;
       case 'r': restartStep(); break;
       case 'R': resetAll(); break;
-      case 't': case 'T': ACTIONS.table(); break;
       case 'h': case 'H': case '?': ACTIONS.help(); break;
       case 'c': case 'C': Fireworks.start(12); toast('🏆 ¡Enhorabuena, campeón!'); break;
       default: handled = false;
@@ -657,6 +624,9 @@
   addEventListener('storage', function (e) {
     if (e.key === STORAGE_KEY) { const s = loadState(); if (s) { state = s; render(); } }
   });
+
+  addEventListener('resize', fitBlinds);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitBlinds);
 
   renderClock(Date.now());
   render();
