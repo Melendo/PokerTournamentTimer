@@ -1,0 +1,6 @@
+.git
+.github
+tests
+README.md
+docker-compose.yml
+package.json

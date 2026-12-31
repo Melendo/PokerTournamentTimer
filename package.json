@@ -1,0 +1,11 @@
+{
+  "name": "poker-tournament-timer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Reloj de ciegas para el torneo de Texas Hold'em Bounty · Año Nuevo 2027",
+  "scripts": {
+    "test": "node --test tests/",
+    "preview": "python3 -m http.server 4173"
+  },
+  "license": "MIT"
+}

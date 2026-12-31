@@ -1,0 +1,46 @@
+name: Deploy Poker Timer to Debian Server
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-self-hosted
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Tests de la estructura del torneo
+        run: npm test
+      - name: Comprobar sintaxis JS
+        run: node --check js/app.js && node --check js/schedule.js
+
+  deploy:
+    needs: test
+    # Runner propio instalado en el servidor Debian (el mismo que usa el portfolio)
+    runs-on: self-hosted
+    steps:
+      - name: Checkout de código
+        uses: actions/checkout@v4
+
+      - name: Reconstruir y levantar contenedor
+        run: |
+          docker compose down
+          docker compose build --no-cache
+          docker compose up -d
+
+      - name: Comprobar que responde
+        run: |
+          for i in $(seq 1 10); do
+            if curl -fsS http://localhost:3001/ > /dev/null; then echo "OK"; exit 0; fi
+            sleep 2
+          done
+          echo "El contenedor no responde en :3001" && docker compose logs && exit 1

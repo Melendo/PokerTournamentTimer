@@ -1,0 +1,10 @@
+services:
+  poker-timer:
+    container_name: poker_timer_web
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    # 3000 lo usa el portfolio; el reloj queda en el 3001
+    ports:
+      - "3001:80"
